@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import logging
 
-import language_tool_python
+from typing import Any
+
+try:
+    import language_tool_python
+except Exception:  # pragma: no cover - runtime fallback for packaged builds
+    language_tool_python = None  # type: ignore[assignment]
 
 logger = logging.getLogger(__name__)
 
@@ -14,19 +19,27 @@ class GrammarCorrectionService:
 
     def __init__(self) -> None:
         """Initialize service state without starting LanguageTool yet."""
-        self._tool: language_tool_python.LanguageTool | None = None
+        self._tool: Any | None = None
         self._initialized: bool = False
-        self._available: bool = True
+        self._available: bool = language_tool_python is not None
 
     def _ensure_initialized(self) -> None:
         """Initialize LanguageTool lazily on first correction request."""
         if self._initialized:
             return
 
+        if language_tool_python is None:
+            self._available = False
+            self._initialized = True
+            logger.warning(
+                "Grammar service unavailable. language_tool_python could not be imported."
+            )
+            return
+
         try:
             self._tool = language_tool_python.LanguageTool("en-US")
             self._initialized = True
-        except (ImportError, OSError, RuntimeError, ValueError) as exc:
+        except (ImportError, OSError, RuntimeError, ValueError, FileNotFoundError) as exc:
             self._available = False
             self._initialized = True
             logger.warning("Grammar service unavailable. LanguageTool failed to start: %s", exc)
