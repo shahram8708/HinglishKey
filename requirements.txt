@@ -1,0 +1,11 @@
+PyQt6
+deep-translator
+keyboard
+pyautogui
+pyperclip
+pywin32
+pywinauto
+language-tool-python
+python-dotenv
+pytest
+pytest-qt
